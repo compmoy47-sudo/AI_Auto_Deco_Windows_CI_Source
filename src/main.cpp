@@ -114,28 +114,36 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
 
         auto node = m_fields->trace.data();
         auto player = m_player1;
-        if (!node || !player || player->m_isDead) {
-            if (node) node->clear();
-            return;
-        }
+        if (!node) return;
 
         const bool showPath = Mod::get()->getSettingValue<bool>("show-trajectory");
-        node->setVisible(showPath);
-        if (showPath) {
+        const bool keepAfterDeath = Mod::get()->getSettingValue<bool>("show-route-after-death");
+        const bool alive = player && !player->m_isDead;
+
+        // Record telemetry independently of visibility. Previously pressing '='
+        // after starting a level only began recording from that moment, and the
+        // death branch erased the overlay every frame.
+        if (alive && player->getParent()) {
             auto world = player->getParent()->convertToWorldSpace(player->getPosition());
             auto local = this->convertToNodeSpace(world);
             auto& points = m_fields->points;
             if (points.empty() || ccpDistance(points.back(), local) >= 1.0f) {
                 points.push_back(local);
-                if (points.size() > 800) points.erase(points.begin(), points.begin() + 200);
-            }
-            node->clear();
-            for (size_t i = 1; i < points.size(); ++i) {
-                node->drawSegment(points[i - 1], points[i], 1.5f, ccc4f(0.15f, 0.85f, 1.0f, 0.82f));
+                if (points.size() > 1200) points.erase(points.begin(), points.begin() + 300);
             }
         }
 
-        if (!g_botEnabled || g_playLayer != this || m_isPaused || !isSupportedCube(player)) return;
+        const bool drawPath = showPath && (alive || keepAfterDeath);
+        node->setVisible(drawPath);
+        node->clear();
+        if (drawPath) {
+            auto const& points = m_fields->points;
+            for (size_t i = 1; i < points.size(); ++i) {
+                node->drawSegment(points[i - 1], points[i], 1.75f, ccc4f(0.15f, 0.85f, 1.0f, 0.90f));
+            }
+        }
+
+        if (!alive || !g_botEnabled || g_playLayer != this || m_isPaused || !isSupportedCube(player)) return;
         if (!(player->m_isOnGround || player->m_touchingGround) || !m_objects) return;
 
         // Only static standard spikes are handled in this first bot version.
