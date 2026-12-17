@@ -5,9 +5,9 @@
   },
   "id": "gd.humantrajectorybot",
   "name": "GD Human Trajectory Bot",
-  "version": "v0.2.1",
+  "version": "v0.3.0",
   "developer": "compmoy47-sudo",
-  "description": "Experimental GD trajectory tool with startup guide, Practice Mode toggle, and a live recorded player-path overlay. Predictive route planning and automated playback are still in development.",
+  "description": "Experimental Geometry Dash helper with a limited cube auto-jump bot for static single spikes and a recorded player-path overlay. Not a full-level solver.",
   "settings": {
     "hide-instructions": {
       "type": "bool",
@@ -24,27 +24,27 @@
     "show-trajectory-during-bot": {
       "type": "bool",
       "name": "Show trajectory during bot",
-      "description": "Reserved for future bot playback; the bot is not implemented yet.",
+      "description": "Reserved for future predictive route playback; not used by the current auto-jump MVP.",
       "default": false
     },
     "show-route-after-death": {
       "type": "bool",
       "name": "Show route after death",
-      "description": "Reserved for future route rendering; not implemented yet.",
+      "description": "Reserved for future predictive route rendering; not used by the current auto-jump MVP.",
       "default": true
     },
     "bot-hotkey": {
       "type": "keybind",
-      "name": "Bot (not implemented yet)",
-      "description": "Reserved bot activation key. The bot controller is not implemented in this build.",
-      "category": "gameplay",
+      "name": "Toggle auto-jump bot",
+      "description": "Enable/disable the limited auto-jump bot (standard cube, normal gravity, static single spikes only).",
+      "category": "Play",
       "default": "OEMMinus"
     },
     "trajectory-hotkey": {
       "type": "keybind",
       "name": "Show/hide recorded path",
       "description": "Show or hide the cyan trace of the player's path already travelled.",
-      "category": "gameplay",
+      "category": "Play",
       "default": "OEMPlus"
     }
   },
