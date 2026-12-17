@@ -14,9 +14,8 @@ namespace {
         createQuickPopup(
             "GD Human Trajectory Bot — Instructions",
             "Experimental development build.\n\n"
-            "F6: bot control (not available in this experimental build).\n"
-            "F7: show/hide the recorded player path.\n"
-            "F8: toggle Practice Mode. Practice Mode does not submit a normal completion.\n\n"
+            "- : bot control (not implemented yet).\\n"
+            "= : show/hide the recorded player path.\\n\\n"
             "The cyan line is the path already travelled; it is not a prediction. "
             "This build does not yet calculate or execute a complete safe route. "
             "Do not use it to submit records or assume a level is solvable.",
