@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/loader/SettingV3.hpp>
 #include <Geode/binding/PlayLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <vector>
 #include <algorithm>
 
@@ -119,7 +120,8 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
     }
 };
 
-\n$on_game(Loaded) {
+
+$on_game(Loaded) {
     showInstructions();
 
     listenForKeybindSettingPresses(
