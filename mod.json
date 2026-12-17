@@ -5,41 +5,54 @@
   },
   "id": "gd.humantrajectorybot",
   "name": "GD Human Trajectory Bot",
-  "version": "v0.1.0",
+  "version": "v0.1.1",
   "developer": "compmoy47-sudo",
-  "description": "Experimental trajectory planner and human-like input bot for Geometry Dash.",
+  "description": "Experimental Geometry Dash trajectory bot scaffold with startup guide and Practice Mode controls.",
   "settings": {
+    "hide-instructions": {
+      "type": "bool",
+      "name": "Hide startup instructions",
+      "description": "Do not show the instruction popup when Geometry Dash starts.",
+      "default": false
+    },
     "show-trajectory": {
       "type": "bool",
       "name": "Show trajectory",
-      "description": "Display the calculated route while inspecting a level.",
+      "description": "Display the calculated route while inspecting a level (renderer is under development).",
       "default": true
     },
     "show-trajectory-during-bot": {
       "type": "bool",
       "name": "Show trajectory during bot",
-      "description": "When disabled, the route overlay is hidden while the bot is playing. The planner retains its internal route.",
+      "description": "When disabled, hide the route overlay during bot playback. Defaults to hidden.",
       "default": false
     },
     "show-route-after-death": {
       "type": "bool",
       "name": "Show route after death",
-      "description": "Restore the route overlay after a failed attempt for debugging.",
+      "description": "Restore the route overlay after a failed attempt (renderer is under development).",
       "default": true
     },
     "toggle-bot": {
       "type": "keybind",
       "name": "Toggle bot",
-      "description": "Start or stop bot execution (controller will be added after planner validation).",
+      "description": "Bot execution hotkey; controller is under development.",
       "category": "Play",
       "default": "F6"
     },
     "toggle-trajectory": {
       "type": "keybind",
       "name": "Toggle trajectory",
-      "description": "Show or hide the route overlay.",
+      "description": "Toggle route visibility; renderer is under development.",
       "category": "Play",
       "default": "F7"
+    },
+    "toggle-practice-mode": {
+      "type": "keybind",
+      "name": "Toggle Practice Mode",
+      "description": "Switch Practice Mode on/off. Practice Mode completions are not normal level completions.",
+      "category": "Play",
+      "default": "F8"
     }
   }
 }
