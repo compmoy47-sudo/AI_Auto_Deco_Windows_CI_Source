@@ -1,0 +1,11 @@
+{
+  "geode": "v6.1.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "ai.autodeco",
+  "name": "AI Auto Deco",
+  "version": "v0.1.0",
+  "developer": "compmoy47-sudo",
+  "description": "AI-assisted level decoration using a local Ollama server."
+}
