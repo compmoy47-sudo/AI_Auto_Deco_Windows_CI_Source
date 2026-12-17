@@ -2,22 +2,35 @@
 
 Windows x64 / Geometry Dash 2.2091 / Geode SDK 6.1.0.
 
-## Current build
+## Current build (v0.2.0)
 
-This is an experimental scaffold. The startup guide, persistent hide-instructions preference, F7 preview-visibility preference toggle, and F8 Practice Mode toggle are implemented. The full route solver, trajectory renderer, and automated input controller are **not implemented yet**.
+This experimental build adds a live **recorded player-path overlay**. The cyan line follows the player's actual positions during the current attempt. It is historical telemetry, not a prediction of future movement and not a guarantee of a safe route.
 
-## Startup guide
+Implemented:
+- Startup instructions with a persistent "Don't show again" preference.
+- F7 toggles the recorded path overlay.
+- F8 toggles the game's built-in Practice Mode.
+- Path history resets when the level attempt resets and is bounded to avoid unbounded memory growth.
+- Mod icon included.
 
-On game launch, the mod displays instructions. Choose **Don't show again** to save the preference and suppress the popup on later launches. The preference can be reset in the mod settings by disabling **Hide startup instructions**.
+Not implemented yet:
+- Future trajectory prediction / physics simulator.
+- Full-level route planner.
+- Automated bot input playback (F6 is not active).
 
 ## Controls
 
-- F6 — bot toggle (planned; controller not yet implemented)
-- F7 — toggle the saved trajectory visibility preference (renderer not yet implemented)
-- F8 — toggle Geometry Dash's built-in Practice Mode
+- F7 — show/hide the cyan recorded path.
+- F8 — toggle Practice Mode.
+- F6 — reserved for future bot control.
 
-Practice Mode completions are not normal level completions. Turning Practice Mode off returns to normal play; only use normal mode for legitimate attempts.
+Practice Mode completions are not normal level completions. Use it for testing, not for claiming a legitimate record.
 
-## Development status
+## Next milestones
 
-The F7 setting toggle currently changes the visibility preference and confirms it in a message. It does not draw a route yet. The next engineering milestone is reading level geometry and implementing a calibrated, testable trajectory preview. The bot must not claim a route is safe until the physics simulation is validated against the actual game.
+1. Calibrate a predictive physics simulator against live player movement.
+2. Add collision-aware future path rendering.
+3. Build a full-level route planner and validate it with simulation.
+4. Add opt-in automated input playback only after route validation.
+
+The renderer is hidden when **Show trajectory** is disabled. A future bot playback mode will additionally respect **Show trajectory during bot** (default OFF).
