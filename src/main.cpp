@@ -38,7 +38,7 @@ namespace {
     }
 
     void showStatus(std::string const& title, std::string const& message) {
-        FLAlertLayer::create(title, message, "OK")->show();
+        FLAlertLayer::create(title.c_str(), message, "OK")->show();
     }
 
     bool isInCurrentLevel(LevelEditorLayer* layer, GameObject* target) {
@@ -102,7 +102,12 @@ namespace {
             return false;
         }
 
-        auto const& entries = objects.asArray();
+        auto entriesResult = objects.asArray();
+        if (!entriesResult) {
+            error = "The objects field could not be read as an array.";
+            return false;
+        }
+        auto const& entries = entriesResult.unwrap();
         if (entries.empty()) {
             error = "The model returned no objects.";
             return false;
@@ -236,7 +241,6 @@ namespace {
 
         auto request = web::WebRequest();
         request.header("Content-Type", "application/json");
-        request.timeout(std::chrono::seconds(180));
         request.bodyJSON(requestBody);
 
         auto endpoint = baseUrl + "/api/generate";
