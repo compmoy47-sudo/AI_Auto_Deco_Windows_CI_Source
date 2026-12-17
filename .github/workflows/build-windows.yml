@@ -1,8 +1,8 @@
-name: Build AI Auto Deco (Windows x64)
+name: Build GD Human Trajectory Bot (Windows x64)
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "gd-human-trajectory-bot"]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AI_Auto_Deco-Windows-x64
+          name: GD_Human_Trajectory_Bot-Windows-x64
           path: ${{ steps.build.outputs.build-output }}/*.geode
           if-no-files-found: error
           retention-days: 14
