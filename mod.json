@@ -5,9 +5,9 @@
   },
   "id": "gd.humantrajectorybot",
   "name": "GD Human Trajectory Bot",
-  "version": "v0.1.1",
+  "version": "v0.2.0",
   "developer": "compmoy47-sudo",
-  "description": "Experimental Geometry Dash trajectory bot. Includes startup guide, preview visibility preference, and Practice Mode toggle; route solver and bot controller are in development.",
+  "description": "Experimental GD trajectory tool with startup guide, Practice Mode toggle, and a live recorded player-path overlay. Predictive route planning and automated playback are still in development.",
   "settings": {
     "hide-instructions": {
       "type": "bool",
@@ -18,7 +18,7 @@
     "show-trajectory": {
       "type": "bool",
       "name": "Show trajectory",
-      "description": "Display the calculated route while inspecting a level (renderer is under development).",
+      "description": "Show the cyan trace of the player's path already travelled (F7). This is recorded history, not a future prediction.",
       "default": true
     },
     "show-trajectory-during-bot": {
@@ -43,7 +43,7 @@
     "toggle-trajectory": {
       "type": "keybind",
       "name": "Toggle trajectory",
-      "description": "Toggle the trajectory preview visibility preference with F7. The actual route renderer is not implemented yet.",
+      "description": "Show/hide the recorded player path overlay (F7).",
       "category": "Play",
       "default": "F7"
     },
