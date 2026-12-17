@@ -37,20 +37,10 @@ namespace {
         log::info("Recorded path visibility: {}", visible ? "ON" : "OFF");
     }
 
-    void togglePracticeMode() {
-        auto layer = PlayLayer::get();
-        if (!layer) {
-            FLAlertLayer::create("Trajectory Bot", "Open a level first.", "OK")->show();
-            return;
-        }
-
-        bool enable = !layer->m_isPracticeMode;
-        layer->togglePracticeMode(enable);
+    void notifyBotUnavailable() {
         FLAlertLayer::create(
-            "Trajectory Bot",
-            enable
-                ? "Practice Mode enabled. This attempt will not count as a normal completion."
-                : "Practice Mode disabled. Normal completion may count if the level is completed legitimately.",
+            "GD Human Trajectory Bot",
+            "The bot controller is not implemented yet. This key is reserved for the future bot.",
             "OK"
         )->show();
     }
@@ -125,18 +115,18 @@ $on_game(Loaded) {
     showInstructions();
 
     listenForKeybindSettingPresses(
-        "toggle-trajectory",
+        "trajectory-hotkey",
         [](Keybind const&, bool down, bool repeat, double) {
             if (down && !repeat) toggleTrajectoryVisibility();
         }
     );
 
     listenForKeybindSettingPresses(
-        "toggle-practice-mode",
+        "bot-hotkey",
         [](Keybind const&, bool down, bool repeat, double) {
-            if (down && !repeat) togglePracticeMode();
+            if (down && !repeat) notifyBotUnavailable();
         }
     );
 
-    log::info("GD Human Trajectory Bot loaded. F7 toggles recorded path; F8 toggles Practice Mode.");
+    log::info("GD Human Trajectory Bot loaded. OEMMinus is reserved for bot; OEMPlus toggles recorded path.");
 }
