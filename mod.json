@@ -5,9 +5,9 @@
   },
   "id": "gd.humantrajectorybot",
   "name": "GD Human Trajectory Bot",
-  "version": "v0.3.0",
+  "version": "v0.3.1",
   "developer": "compmoy47-sudo",
-  "description": "Experimental Geometry Dash helper with a limited cube auto-jump bot for static single spikes and a recorded player-path overlay. Not a full-level solver.",
+  "description": "Experimental Geometry Dash helper with limited cube auto-jump and an always-recording cyan player-path overlay that can remain visible after death. Not a full-level solver.",
   "settings": {
     "hide-instructions": {
       "type": "bool",
@@ -18,7 +18,7 @@
     "show-trajectory": {
       "type": "bool",
       "name": "Show trajectory",
-      "description": "Show the cyan trace of the player's path already travelled (default key: =). This is recorded history, not a future prediction.",
+      "description": "Show/hide the cyan trace of the player's path already travelled. Recording runs continuously while a level is active; this is not a future prediction.",
       "default": true
     },
     "show-trajectory-during-bot": {
@@ -30,7 +30,7 @@
     "show-route-after-death": {
       "type": "bool",
       "name": "Show route after death",
-      "description": "Reserved for future predictive route rendering; not used by the current auto-jump MVP.",
+      "description": "Keep the recorded cyan path visible after the player dies while path visibility is enabled.",
       "default": true
     },
     "bot-hotkey": {
