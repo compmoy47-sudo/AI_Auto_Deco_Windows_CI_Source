@@ -16,8 +16,8 @@ namespace {
             "F8: toggle Practice Mode. Practice Mode does not submit a normal completion.\n\n"
             "Important: this build does not yet calculate or execute a complete safe route. "
             "Do not use it to submit records or assume a level is solvable.",
-            "Don't show again",
             "OK",
+            "Don't show again",
             [](FLAlertLayer*, bool dontShowAgain) {
                 if (dontShowAgain) {
                     Mod::get()->setSettingValue<bool>("hide-instructions", true);
