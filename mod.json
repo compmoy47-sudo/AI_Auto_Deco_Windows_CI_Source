@@ -3,36 +3,43 @@
   "gd": {
     "win": "2.2091"
   },
-  "id": "ai.autodeco",
-  "name": "AI Auto Deco",
+  "id": "gd.humantrajectorybot",
+  "name": "GD Human Trajectory Bot",
   "version": "v0.1.0",
   "developer": "compmoy47-sudo",
-  "description": "AI-assisted level decoration using a local Ollama server.",
+  "description": "Experimental trajectory planner and human-like input bot for Geometry Dash.",
   "settings": {
-    "ollama-url": {
-      "type": "string",
-      "name": "Ollama server URL",
-      "description": "Local Ollama address. Default is http://127.0.0.1:11434",
-      "default": "http://127.0.0.1:11434"
+    "show-trajectory": {
+      "type": "bool",
+      "name": "Show trajectory",
+      "description": "Display the calculated route while inspecting a level.",
+      "default": true
     },
-    "ollama-model": {
-      "type": "string",
-      "name": "Ollama model",
-      "description": "Model tag installed in Ollama, for example llama3.2",
-      "default": "llama3.2"
+    "show-trajectory-during-bot": {
+      "type": "bool",
+      "name": "Show trajectory during bot",
+      "description": "When disabled, the route overlay is hidden while the bot is playing. The planner retains its internal route.",
+      "default": false
     },
-    "generation-prompt": {
-      "type": "string",
-      "name": "Decoration prompt",
-      "description": "Prompt sent to the local model. The response is currently previewed as JSON; object placement is a later milestone.",
-      "default": "Create a tasteful Geometry Dash decoration plan. Return JSON with an objects array; each object must have id, x, y, scale and rotation. Use only simple decorative objects and keep coordinates within the editor view."
+    "show-route-after-death": {
+      "type": "bool",
+      "name": "Show route after death",
+      "description": "Restore the route overlay after a failed attempt for debugging.",
+      "default": true
     },
-    "open-panel": {
+    "toggle-bot": {
       "type": "keybind",
-      "name": "Open AI Auto Deco",
-      "description": "Open AI Auto Deco from the level editor.",
-      "category": "editor",
-      "default": "]"
+      "name": "Toggle bot",
+      "description": "Start or stop bot execution (controller will be added after planner validation).",
+      "category": "Play",
+      "default": "F6"
+    },
+    "toggle-trajectory": {
+      "type": "keybind",
+      "name": "Toggle trajectory",
+      "description": "Show or hide the route overlay.",
+      "category": "Play",
+      "default": "F7"
     }
   }
 }
