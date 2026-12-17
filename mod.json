@@ -18,19 +18,19 @@
     "show-trajectory": {
       "type": "bool",
       "name": "Show trajectory",
-      "description": "Show the cyan trace of the player's path already travelled (F7). This is recorded history, not a future prediction.",
+      "description": "Show the cyan trace of the player's path already travelled (default key: =). This is recorded history, not a future prediction.",
       "default": true
     },
     "show-trajectory-during-bot": {
       "type": "bool",
       "name": "Show trajectory during bot",
-      "description": "When disabled, hide the route overlay during bot playback. Defaults to hidden.",
+      "description": "Reserved for future bot playback; the bot is not implemented yet.",
       "default": false
     },
     "show-route-after-death": {
       "type": "bool",
       "name": "Show route after death",
-      "description": "Restore the route overlay after a failed attempt (renderer is under development).",
+      "description": "Reserved for future route rendering; not implemented yet.",
       "default": true
     },
     "bot-hotkey": {
