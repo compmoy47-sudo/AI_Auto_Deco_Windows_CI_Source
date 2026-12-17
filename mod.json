@@ -7,5 +7,32 @@
   "name": "AI Auto Deco",
   "version": "v0.1.0",
   "developer": "compmoy47-sudo",
-  "description": "AI-assisted level decoration using a local Ollama server."
+  "description": "AI-assisted level decoration using a local Ollama server.",
+  "settings": {
+    "ollama-url": {
+      "type": "string",
+      "name": "Ollama server URL",
+      "description": "Local Ollama address. Default is http://127.0.0.1:11434",
+      "default": "http://127.0.0.1:11434"
+    },
+    "ollama-model": {
+      "type": "string",
+      "name": "Ollama model",
+      "description": "Model tag installed in Ollama, for example llama3.2",
+      "default": "llama3.2"
+    },
+    "generation-prompt": {
+      "type": "string",
+      "name": "Decoration prompt",
+      "description": "Prompt sent to the local model. The response is currently previewed as JSON; object placement is a later milestone.",
+      "default": "Create a tasteful Geometry Dash decoration plan. Return JSON with an objects array; each object must have id, x, y, scale and rotation. Use only simple decorative objects and keep coordinates within the editor view."
+    },
+    "open-panel": {
+      "type": "keybind",
+      "name": "Open AI Auto Deco",
+      "description": "Open AI Auto Deco from the level editor.",
+      "category": "editor",
+      "default": "]"
+    }
+  }
 }
