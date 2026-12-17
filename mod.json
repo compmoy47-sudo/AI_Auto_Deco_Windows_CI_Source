@@ -5,7 +5,7 @@
   },
   "id": "gd.humantrajectorybot",
   "name": "GD Human Trajectory Bot",
-  "version": "v0.2.0",
+  "version": "v0.2.1",
   "developer": "compmoy47-sudo",
   "description": "Experimental GD trajectory tool with startup guide, Practice Mode toggle, and a live recorded player-path overlay. Predictive route planning and automated playback are still in development.",
   "settings": {
@@ -33,26 +33,19 @@
       "description": "Restore the route overlay after a failed attempt (renderer is under development).",
       "default": true
     },
-    "toggle-bot": {
+    "bot-hotkey": {
       "type": "keybind",
-      "name": "Toggle bot",
-      "description": "Bot execution hotkey; controller is under development.",
-      "category": "Play",
-      "default": "F6"
+      "name": "Bot (not implemented yet)",
+      "description": "Reserved bot activation key. The bot controller is not implemented in this build.",
+      "category": "gameplay",
+      "default": "OEMMinus"
     },
-    "toggle-trajectory": {
+    "trajectory-hotkey": {
       "type": "keybind",
-      "name": "Toggle trajectory",
-      "description": "Show/hide the recorded player path overlay (F7).",
-      "category": "Play",
-      "default": "F7"
-    },
-    "toggle-practice-mode": {
-      "type": "keybind",
-      "name": "Toggle Practice Mode",
-      "description": "Switch Practice Mode on/off. Practice Mode completions are not normal level completions.",
-      "category": "Play",
-      "default": "F8"
+      "name": "Show/hide recorded path",
+      "description": "Show or hide the cyan trace of the player's path already travelled.",
+      "category": "gameplay",
+      "default": "OEMPlus"
     }
   },
   "icon": "logo.png"
