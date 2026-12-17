@@ -26,6 +26,19 @@ namespace {
         );
     }
 
+    void toggleTrajectoryVisibility() {
+        auto mod = Mod::get();
+        bool visible = !mod->getSettingValue<bool>("show-trajectory");
+        mod->setSettingValue<bool>("show-trajectory", visible);
+        FLAlertLayer::create(
+            "Trajectory Bot",
+            visible
+                ? "Trajectory preview visibility is ON. The route renderer is not implemented yet."
+                : "Trajectory preview visibility is OFF.",
+            "OK"
+        )->show();
+    }
+
     void togglePracticeMode() {
         auto layer = PlayLayer::get();
         if (!layer) {
@@ -49,11 +62,18 @@ $on_game(Loaded) {
     showInstructions();
 
     listenForKeybindSettingPresses(
+        "toggle-trajectory",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) toggleTrajectoryVisibility();
+        }
+    );
+
+    listenForKeybindSettingPresses(
         "toggle-practice-mode",
         [](Keybind const&, bool down, bool repeat, double) {
             if (down && !repeat) togglePracticeMode();
         }
     );
 
-    log::info("GD Human Trajectory Bot loaded. F8 toggles Practice Mode.");
+    log::info("GD Human Trajectory Bot loaded. F7 toggles trajectory preview visibility setting; F8 toggles Practice Mode.");
 }
