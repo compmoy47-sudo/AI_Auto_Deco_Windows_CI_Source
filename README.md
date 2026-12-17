@@ -2,35 +2,30 @@
 
 Windows x64 / Geometry Dash 2.2091 / Geode SDK 6.1.0.
 
-## Current build (v0.2.0)
+## Current build (v0.3.0)
 
-This experimental build adds a live **recorded player-path overlay**. The cyan line follows the player's actual positions during the current attempt. It is historical telemetry, not a prediction of future movement and not a guarantee of a safe route.
+This experimental build contains a **limited auto-jump bot MVP** and a cyan recorded-path overlay.
 
-Implemented:
-- Startup instructions with a persistent "Don't show again" preference.
-- F7 toggles the recorded path overlay.
-- F8 toggles the game's built-in Practice Mode.
-- Path history resets when the level attempt resets and is bounded to avoid unbounded memory growth.
-- Mod icon included.
+### Controls
 
-Not implemented yet:
-- Future trajectory prediction / physics simulator.
-- Full-level route planner.
-- Automated bot input playback (F6 is not active).
+- **-** — toggle the auto-jump bot while inside a level.
+- **=** — show/hide the cyan line of the path already travelled.
 
-## Controls
+The Practice Mode hotkey has been removed. Enable Practice Mode through the game's normal UI when testing.
 
-- F7 — show/hide the cyan recorded path.
-- F8 — toggle Practice Mode.
-- F6 — reserved for future bot control.
+### What the bot currently handles
 
-Practice Mode completions are not normal level completions. Use it for testing, not for claiming a legitimate record.
+- Standard cube gameplay only.
+- Normal gravity only.
+- Static standard single spikes (object ID 8).
+- It scans upcoming level objects and issues a short jump input when a supported spike is within a speed-adjusted trigger distance.
 
-## Next milestones
+### Known limitations
 
-1. Calibrate a predictive physics simulator against live player movement.
-2. Add collision-aware future path rendering.
-3. Build a full-level route planner and validate it with simulation.
-4. Add opt-in automated input playback only after route validation.
+This is **not a full-level solver**. It does not currently handle ship, wave, UFO, ball, robot, spider, swing, platformer, moving obstacles, or complex spike patterns. It can still mistime jumps or fail levels. Test in Practice Mode and do not treat it as a legitimate record/verification tool.
 
-The renderer is hidden when **Show trajectory** is disabled. A future bot playback mode will additionally respect **Show trajectory during bot** (default OFF).
+The cyan line is historical telemetry, not a prediction of the future route.
+
+## Build
+
+The Windows x64 Geode package is produced by the GitHub Actions workflow. Download the `.geode` artifact from the latest successful run on the `gd-human-trajectory-bot` branch.
