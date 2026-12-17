@@ -37,14 +37,14 @@
       "type": "keybind",
       "name": "Toggle auto-jump bot",
       "description": "Enable/disable the limited auto-jump bot (standard cube, normal gravity, static single spikes only).",
-      "category": "Play",
+      "category": "gameplay",
       "default": "OEMMinus"
     },
     "trajectory-hotkey": {
       "type": "keybind",
       "name": "Show/hide recorded path",
       "description": "Show or hide the cyan trace of the player's path already travelled.",
-      "category": "Play",
+      "category": "gameplay",
       "default": "OEMPlus"
     }
   },
