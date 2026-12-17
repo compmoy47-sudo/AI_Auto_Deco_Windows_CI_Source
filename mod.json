@@ -7,7 +7,7 @@
   "name": "GD Human Trajectory Bot",
   "version": "v0.1.1",
   "developer": "compmoy47-sudo",
-  "description": "Experimental Geometry Dash trajectory bot scaffold with startup guide and Practice Mode controls.",
+  "description": "Experimental Geometry Dash trajectory bot. Includes startup guide, preview visibility preference, and Practice Mode toggle; route solver and bot controller are in development.",
   "settings": {
     "hide-instructions": {
       "type": "bool",
@@ -43,7 +43,7 @@
     "toggle-trajectory": {
       "type": "keybind",
       "name": "Toggle trajectory",
-      "description": "Toggle route visibility; renderer is under development.",
+      "description": "Toggle the trajectory preview visibility preference with F7. The actual route renderer is not implemented yet.",
       "category": "Play",
       "default": "F7"
     },
@@ -54,5 +54,6 @@
       "category": "Play",
       "default": "F8"
     }
-  }
+  },
+  "icon": "logo.png"
 }
