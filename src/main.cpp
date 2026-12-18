@@ -1,225 +1,315 @@
 #include <Geode/Geode.hpp>
 #include <Geode/loader/SettingV3.hpp>
+#include <Geode/utils/file.hpp>
 #include <Geode/binding/PlayLayer.hpp>
 #include <Geode/binding/GJBaseGameLayer.hpp>
-#include <Geode/binding/GameObject.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <vector>
+
 #include <algorithm>
-#include <cmath>
+#include <cstdint>
+#include <sstream>
+#include <string>
+#include <vector>
 
 using namespace geode::prelude;
 
 namespace {
-    PlayLayer* g_playLayer = nullptr;
-    bool g_botEnabled = false;
-
-    void showInstructions() {
-        if (Mod::get()->getSettingValue<bool>("hide-instructions")) return;
-
-        createQuickPopup(
-            "GD Human Trajectory Bot — Instructions",
-            "Experimental auto-jump bot (limited mode).\n\n"
-            "- : enable/disable the bot.\n"
-            "= : show/hide the recorded player path.\n\n"
-            "The bot currently supports only standard cube gameplay, normal gravity, "
-            "and static single spikes. It does not solve ship, wave, UFO, ball, robot, "
-            "spider, swing, platformer, moving-obstacle, or complex spike patterns.\n\n"
-            "The cyan line is the path already travelled, not a future prediction. "
-            "Use Practice Mode while testing; automated play may fail.",
-            "OK",
-            "Don't show again",
-            [](FLAlertLayer*, bool dontShowAgain) {
-                if (dontShowAgain) Mod::get()->setSettingValue<bool>("hide-instructions", true);
-            }
-        );
-    }
-
-    void toggleTrajectoryVisibility() {
-        auto mod = Mod::get();
-        bool visible = !mod->getSettingValue<bool>("show-trajectory");
-        mod->setSettingValue<bool>("show-trajectory", visible);
-        log::info("Recorded path visibility: {}", visible ? "ON" : "OFF");
-    }
-
-    void toggleBot() {
-        if (!g_playLayer) {
-            FLAlertLayer::create("GD Human Trajectory Bot", "Open a level first, then press -.", "OK")->show();
-            return;
-        }
-        g_botEnabled = !g_botEnabled;
-        FLAlertLayer::create(
-            "GD Human Trajectory Bot",
-            g_botEnabled
-                ? "Auto-jump bot ENABLED. Limited support: standard cube + normal gravity + static single spikes."
-                : "Auto-jump bot DISABLED.",
-            "OK"
-        )->show();
-        log::info("Auto-jump bot: {}", g_botEnabled ? "ON" : "OFF");
-    }
-
-    bool isSupportedCube(PlayerObject* player) {
-        return player
-            && !player->m_isDead
-            && !player->m_isShip
-            && !player->m_isBird
-            && !player->m_isDart
-            && !player->m_isSwing
-            && !player->m_isBall
-            && !player->m_isSpider
-            && !player->m_isRobot
-            && !player->m_isUpsideDown
-            && !player->m_isPlatformer;
-    }
-}
-
-/*
- * Recorded path + first functional bot milestone.
- * The bot is intentionally conservative and limited to standard cube play
- * over static spike objects (object ID 8). It is not a full-level AI.
- */
-class $modify(TrajectoryTraceLayer, PlayLayer) {
-    struct Fields {
-        Ref<CCDrawNode> trace;
-        std::vector<CCPoint> points;
-        int lastTriggeredSpike = -1;
-        bool releaseJumpNextUpdate = false;
+    struct InputEvent {
+        uint32_t frame = 0;
+        int button = 1;
+        bool down = false;
+        bool player1 = true;
     };
 
-    bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, dontCreateObjects)) return false;
-        g_playLayer = this;
-        g_botEnabled = false;
+    enum class BotMode {
+        Idle,
+        Recording,
+        Playback
+    };
 
-        auto node = CCDrawNode::create();
-        if (!node) return true;
-        node->setID("gd-human-trajectory-recorded-path");
-        node->setZOrder(10000);
-        this->addChild(node);
-        m_fields->trace = node;
-        m_fields->points.clear();
-        m_fields->lastTriggeredSpike = -1;
-        m_fields->releaseJumpNextUpdate = false;
+    BotMode g_mode = BotMode::Idle;
+    std::vector<InputEvent> g_inputs;
+    uint32_t g_frame = 0;
+    uint32_t g_duration = 0;
+    size_t g_nextInput = 0;
+    bool g_recordArmed = false;
+    bool g_playbackArmed = false;
+    bool g_injecting = false;
+    bool g_held[3][2] = {};
+
+    asp::fs::Path macroPath() {
+        return Mod::get()->getSaveDir() / "last.gdbot";
+    }
+
+    void showMessage(std::string const& title, std::string const& message) {
+        FLAlertLayer::create(title, message, "OK")->show();
+    }
+
+    void releaseHeld(GJBaseGameLayer* layer) {
+        if (!layer) return;
+        g_injecting = true;
+        for (int button = 1; button <= 3; ++button) {
+            for (int player = 0; player < 2; ++player) {
+                if (!g_held[button - 1][player]) continue;
+                GJBaseGameLayer::handleButton(layer, false, button, player == 0);
+                g_held[button - 1][player] = false;
+            }
+        }
+        g_injecting = false;
+    }
+
+    void stopPlayback(GJBaseGameLayer* layer = nullptr) {
+        releaseHeld(layer);
+        g_mode = BotMode::Idle;
+        g_nextInput = 0;
+    }
+
+    bool saveMacro() {
+        std::ostringstream out;
+        out << "GDBOT 1\n";
+        out << g_duration << "\n";
+        out << g_inputs.size() << "\n";
+        for (auto const& input : g_inputs) {
+            out << input.frame << ',' << input.button << ','
+                << (input.down ? 1 : 0) << ',' << (input.player1 ? 1 : 0) << '\n';
+        }
+
+        auto result = utils::file::writeStringSafe(macroPath(), out.str());
+        if (result.isErr()) {
+            log::error("Could not save GD Bot macro: {}", result.unwrapErr());
+            return false;
+        }
+        log::info("Saved GD Bot macro: {} inputs, {} frames", g_inputs.size(), g_duration);
         return true;
     }
 
-    void update(float dt) {
-        PlayLayer::update(dt);
-
-        // A simulated press is held for one game update, then released.
-        if (m_fields->releaseJumpNextUpdate) {
-            this->handleButton(false, 1, true);
-            m_fields->releaseJumpNextUpdate = false;
+    bool loadMacro() {
+        auto result = utils::file::readString(macroPath());
+        if (result.isErr()) {
+            log::warn("No saved GD Bot macro found yet");
+            return false;
         }
 
-        auto node = m_fields->trace.data();
-        auto player = m_player1;
-        if (!node) return;
+        std::istringstream in(result.unwrap());
+        std::string header;
+        std::string line;
+        if (!std::getline(in, header) || header != "GDBOT 1") return false;
 
-        const bool showPath = Mod::get()->getSettingValue<bool>("show-trajectory");
-        const bool keepAfterDeath = Mod::get()->getSettingValue<bool>("show-route-after-death");
-        const bool alive = player && !player->m_isDead;
+        uint32_t duration = 0;
+        size_t count = 0;
+        if (!(in >> duration >> count) || count > 2000000 || duration > 100000000) return false;
+        std::getline(in, line);
 
-        // Record telemetry independently of visibility. Previously pressing '='
-        // after starting a level only began recording from that moment, and the
-        // death branch erased the overlay every frame.
-        if (alive && player->getParent()) {
-            auto world = player->getParent()->convertToWorldSpace(player->getPosition());
-            auto local = this->convertToNodeSpace(world);
-            auto& points = m_fields->points;
-            if (points.empty() || ccpDistance(points.back(), local) >= 1.0f) {
-                points.push_back(local);
-                if (points.size() > 1200) points.erase(points.begin(), points.begin() + 300);
+        std::vector<InputEvent> parsed;
+        parsed.reserve(count);
+        uint32_t previousFrame = 0;
+        for (size_t i = 0; i < count; ++i) {
+            if (!std::getline(in, line)) return false;
+            std::istringstream row(line);
+            InputEvent event;
+            int down = 0;
+            int player1 = 0;
+            char c1 = 0, c2 = 0, c3 = 0;
+            if (!(row >> event.frame >> c1 >> event.button >> c2 >> down >> c3 >> player1)
+                || c1 != ',' || c2 != ',' || c3 != ',') return false;
+            if (event.button < 1 || event.button > 3 || (down != 0 && down != 1)
+                || (player1 != 0 && player1 != 1) || event.frame < previousFrame
+                || event.frame > duration) return false;
+            event.down = down != 0;
+            event.player1 = player1 != 0;
+            previousFrame = event.frame;
+            parsed.push_back(event);
+        }
+
+        g_inputs = std::move(parsed);
+        g_duration = duration;
+        log::info("Loaded GD Bot macro: {} inputs, {} frames", g_inputs.size(), g_duration);
+        return !g_inputs.empty();
+    }
+
+    void beginRecording() {
+        if (!PlayLayer::get()) {
+            showMessage("GD Bot", "Open a level first, then press the Record key and restart the level.");
+            return;
+        }
+        stopPlayback(static_cast<GJBaseGameLayer*>(PlayLayer::get()));
+        g_playbackArmed = false;
+        g_recordArmed = true;
+        showMessage("GD Bot", "Recording is armed. Restart the level now to record from frame 0.");
+    }
+
+    void finishRecording() {
+        g_duration = std::max(g_frame, 1u);
+        g_mode = BotMode::Idle;
+        g_recordArmed = false;
+        if (g_inputs.empty()) {
+            showMessage("GD Bot", "No inputs were recorded.");
+            return;
+        }
+        if (saveMacro()) {
+            showMessage("GD Bot", fmt::format("Saved macro: {} inputs over {} frames. Press Play, then restart the level.", g_inputs.size(), g_duration));
+        } else {
+            showMessage("GD Bot", "Could not save the macro. Check the Geode log.");
+        }
+    }
+
+    void armPlayback() {
+        if (!PlayLayer::get()) {
+            showMessage("GD Bot", "Open a level first.");
+            return;
+        }
+        if (g_mode == BotMode::Recording) {
+            finishRecording();
+        }
+        if (g_inputs.empty() && !loadMacro()) {
+            showMessage("GD Bot", "No valid saved macro found. Record a run first.");
+            return;
+        }
+        g_recordArmed = false;
+        g_playbackArmed = true;
+        g_mode = BotMode::Idle;
+        showMessage("GD Bot", "Playback is armed. Restart the level to run the macro.");
+    }
+
+    void stopBot() {
+        if (g_mode == BotMode::Recording) {
+            finishRecording();
+            return;
+        }
+        if (g_mode == BotMode::Playback) {
+            stopPlayback(static_cast<GJBaseGameLayer*>(PlayLayer::get()));
+        }
+        g_recordArmed = false;
+        g_playbackArmed = false;
+        showMessage("GD Bot", "Bot stopped.");
+    }
+}
+
+class $modify(GDBotBaseLayer, GJBaseGameLayer) {
+    void handleButton(bool down, int button, bool isPlayer1) {
+        auto playLayer = PlayLayer::get();
+        bool isCurrentLevel = playLayer && static_cast<GJBaseGameLayer*>(playLayer) == this;
+
+        if (isCurrentLevel && g_mode == BotMode::Recording && !g_injecting
+            && button >= 1 && button <= 3
+            && m_player1 && !m_player1->m_isDead && !m_levelEndAnimationStarted) {
+            g_inputs.push_back({g_frame, button, down, isPlayer1});
+        }
+
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
+    }
+
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
+        auto playLayer = PlayLayer::get();
+        bool isCurrentLevel = playLayer && static_cast<GJBaseGameLayer*>(playLayer) == this;
+
+        if (isCurrentLevel && g_mode == BotMode::Playback) {
+            if (!m_player1 || m_player1->m_isDead || m_levelEndAnimationStarted) {
+                stopPlayback(this);
+            } else {
+                g_injecting = true;
+                while (g_nextInput < g_inputs.size() && g_inputs[g_nextInput].frame <= g_frame) {
+                    auto const& event = g_inputs[g_nextInput++];
+                    GJBaseGameLayer::handleButton(this, event.down, event.button, event.player1);
+                    g_held[event.button - 1][event.player1 ? 0 : 1] = event.down;
+                }
+                g_injecting = false;
+
+                if (g_frame >= g_duration && g_nextInput >= g_inputs.size()) {
+                    releaseHeld(this);
+                    g_mode = BotMode::Idle;
+                    log::info("GD Bot playback finished");
+                }
             }
         }
 
-        const bool drawPath = showPath && (alive || keepAfterDeath);
-        node->setVisible(drawPath);
-        node->clear();
-        if (drawPath) {
-            auto const& points = m_fields->points;
-            for (size_t i = 1; i < points.size(); ++i) {
-                node->drawSegment(points[i - 1], points[i], 1.75f, ccc4f(0.15f, 0.85f, 1.0f, 0.90f));
-            }
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
+
+        if (isCurrentLevel) {
+            ++g_frame;
         }
+    }
+};
 
-        if (!alive || !g_botEnabled || g_playLayer != this || m_isPaused || !isSupportedCube(player)) return;
-        if (!(player->m_isOnGround || player->m_touchingGround) || !m_objects) return;
-
-        // Only static standard spikes are handled in this first bot version.
-        // Object ID 8 is the standard single spike in Geometry Dash.
-        auto playerRect = player->getObjectRect();
-        const float playerRight = playerRect.origin.x + playerRect.size.width;
-        const double speed = std::abs(player->getCurrentXVelocity());
-        const float triggerDistance = std::clamp(static_cast<float>(speed * 0.30), 55.0f, 125.0f);
-
-        GameObject* nearestSpike = nullptr;
-        float nearestDistance = triggerDistance + 1.0f;
-        for (unsigned int i = 0; i < m_objects->count(); ++i) {
-            auto object = static_cast<GameObject*>(m_objects->objectAtIndex(i));
-            if (!object || object->m_isDisabled || object->m_objectID != 8) continue;
-
-            // Skip moving spikes: their future position is not modelled yet.
-            auto last = object->getLastPosition();
-            auto now = object->getPosition();
-            if (ccpDistance(last, now) > 0.5f) continue;
-
-            auto rect = object->getObjectRect();
-            const float distance = rect.origin.x - playerRight;
-            if (distance >= 0.0f && distance < nearestDistance) {
-                nearestDistance = distance;
-                nearestSpike = object;
-            }
-        }
-
-        if (nearestSpike && nearestSpike->m_uniqueID != m_fields->lastTriggeredSpike
-            && nearestDistance <= triggerDistance) {
-            this->handleButton(true, 1, true);
-            m_fields->releaseJumpNextUpdate = true;
-            m_fields->lastTriggeredSpike = nearestSpike->m_uniqueID;
-            log::debug("Auto-jump triggered for spike {} at {:.1f} units", nearestSpike->m_uniqueID, nearestDistance);
-        }
+class $modify(GDBotPlayLayer, PlayLayer) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
+        g_mode = BotMode::Idle;
+        g_frame = 0;
+        g_recordArmed = false;
+        g_playbackArmed = false;
+        g_nextInput = 0;
+        for (auto& button : g_held) for (bool& player : button) player = false;
+        return true;
     }
 
     void resetLevel() {
-        m_fields->points.clear();
-        m_fields->lastTriggeredSpike = -1;
-        m_fields->releaseJumpNextUpdate = false;
-        if (auto node = m_fields->trace.data()) node->clear();
         PlayLayer::resetLevel();
+
+        g_frame = 0;
+        g_nextInput = 0;
+        for (auto& button : g_held) for (bool& player : button) player = false;
+
+        if (g_recordArmed) {
+            g_inputs.clear();
+            g_duration = 0;
+            g_mode = BotMode::Recording;
+            g_recordArmed = false;
+            log::info("GD Bot recording started");
+            showMessage("GD Bot", "Recording started. Play the level, then press Record again to save.");
+            return;
+        }
+
+        if (g_playbackArmed) {
+            g_mode = BotMode::Playback;
+            g_playbackArmed = false;
+            g_nextInput = 0;
+            log::info("GD Bot playback started: {} inputs", g_inputs.size());
+            return;
+        }
+
+        if (g_mode == BotMode::Recording) {
+            finishRecording();
+        } else if (g_mode == BotMode::Playback) {
+            stopPlayback(static_cast<GJBaseGameLayer*>(this));
+        }
     }
 
     void onQuit() {
-        if (m_fields->releaseJumpNextUpdate) {
-            this->handleButton(false, 1, true);
-            m_fields->releaseJumpNextUpdate = false;
-        }
-        if (auto node = m_fields->trace.data()) node->clear();
-        m_fields->points.clear();
-        if (g_playLayer == this) {
-            g_playLayer = nullptr;
-            g_botEnabled = false;
-        }
+        if (g_mode == BotMode::Recording) finishRecording();
+        else if (g_mode == BotMode::Playback) stopPlayback(static_cast<GJBaseGameLayer*>(this));
+        g_recordArmed = false;
+        g_playbackArmed = false;
         PlayLayer::onQuit();
     }
 };
 
 $on_game(Loaded) {
-    showInstructions();
+    loadMacro();
 
     listenForKeybindSettingPresses(
-        "trajectory-hotkey",
+        "record-hotkey",
         [](Keybind const&, bool down, bool repeat, double) {
-            if (down && !repeat) toggleTrajectoryVisibility();
+            if (!down || repeat) return;
+            if (g_mode == BotMode::Recording) finishRecording();
+            else beginRecording();
         }
     );
 
     listenForKeybindSettingPresses(
-        "bot-hotkey",
+        "play-hotkey",
         [](Keybind const&, bool down, bool repeat, double) {
-            if (down && !repeat) toggleBot();
+            if (down && !repeat) armPlayback();
         }
     );
 
-    log::info("GD Human Trajectory Bot loaded. Minus toggles limited cube auto-jump; equals toggles recorded path.");
+    listenForKeybindSettingPresses(
+        "stop-hotkey",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) stopBot();
+        }
+    );
+
+    log::info("GD Bot loaded. F6 records, F7 arms playback, F8 stops.");
 }
