@@ -1,31 +1,46 @@
-# GD Human Trajectory Bot
+# GD Bot
 
-Windows x64 / Geometry Dash 2.2091 / Geode SDK 6.1.0.
+Windows x64 · Geometry Dash 2.2091 · Geode SDK 6.1.0
 
-## Current build (v0.3.1)
+## What this bot does
 
-This experimental build contains a **limited auto-jump bot MVP** and a cyan recorded-path overlay.
+GD Bot is now a **frame-based macro recorder and player**. It records real in-game button press/release events and replays them through Geometry Dash's own `handleButton` input path on the recorded game tick.
 
-### Controls
+This is the standard replay-bot approach used by projects such as Vbot and other GD macro tools: record a successful run, then replay its inputs. It is **not** an AI that discovers a route or solves a level by itself.
 
-- **-** — toggle the auto-jump bot while inside a level.
-- **=** — show/hide the cyan line of the path already travelled.
+## Controls
 
-The Practice Mode hotkey has been removed. Enable Practice Mode through the game's normal UI when testing.
+| Key | Action |
+| --- | --- |
+| **F6** | Arm recording. Restart the level; recording begins at frame 0. Press F6 again to save. |
+| **F7** | Arm playback of the last saved macro. Restart the level to play it. |
+| **F8** | Stop playback or cancel an armed action. |
 
-### What the bot currently handles
+Keys can be changed in Geode's mod settings.
 
-- Standard cube gameplay only.
-- Normal gravity only.
-- Static standard single spikes (object ID 8).
-- It scans upcoming level objects and issues a short jump input when a supported spike is within a speed-adjusted trigger distance.
+## First test
 
-### Known limitations
+1. Open a level and start in normal mode.
+2. Press **F6**. The bot arms recording.
+3. Restart the level. Wait for the “Recording started” message.
+4. Play a short, repeatable section and press **F6** to save.
+5. Press **F7**, then restart the level. The bot should replay the recorded inputs.
+6. Press **F8** to stop playback.
 
-This is **not a full-level solver**. It does not currently handle ship, wave, UFO, ball, robot, spider, swing, platformer, moving obstacles, or complex spike patterns. It can still mistime jumps or fail levels. Test in Practice Mode and do not treat it as a legitimate record/verification tool.
+The last macro is stored in Geode's save directory as `last.gdbot`.
 
-The cyan line is historical telemetry, not a prediction of the future route. Recording now runs continuously while the level is active, even while the line is hidden, and the route can remain visible after death when the setting is enabled.
+## Current scope and limitations
+
+- Records button 1–3 press/release events for both players.
+- Uses the game's process-command tick counter, not wall-clock time.
+- Replays events through the game's native input handler.
+- Stores one local macro file.
+- No checkpoint stitching, position correction, TPS bypass, frame-advance UI, or macro editor yet.
+- Playback can desynchronize if the game version, physics/TPS, level, speed, or gameplay conditions differ from the recording.
+- A macro is only as good as the run recorded. The bot does not automatically find a winning input sequence.
+
+The first validation target is a short, deterministic cube section. Test in Practice Mode first. A successful CI compile does not prove that playback is frame-perfect in the live game.
 
 ## Build
 
-The Windows x64 Geode package is produced by the GitHub Actions workflow. Download the `.geode` artifact from the latest successful run on the `gd-human-trajectory-bot` branch.
+Pushes to the `gd-bot-rework` branch run the Windows x64 Geode build workflow. Download the `.geode` artifact from the latest successful GitHub Actions run.
