@@ -34,17 +34,14 @@ Each mode requires an independently calibrated movement model against the target
 
 ## Current implementation status
 
-This repository is still an early scaffold. The current bot logic only performs limited Cube auto-jumps over static single spikes. Full-level scanning, calibrated all-mode physics, minimum-press route search, speed control and route playback are not implemented. Do not claim a level is solved until those systems exist and are validated.
-
+This repository is still an early scaffold. The live controller only performs limited Cube auto-jumps over static single spikes. The level scanner now captures per-frame object IDs, unique IDs, bounding boxes, positions, disabled state and a basic moving-object flag. It does not yet identify all object mechanics, build a complete level graph, or model object interactions. Full-level route planning, calibrated all-mode physics, minimum-press search integration, speed control and route playback are not implemented. Do not claim a level is solved until those systems exist and are validated.
 
 ## Planner engine added in v0.4.0
 
-`src/solver/RoutePlanner.hpp` now provides a reusable bounded A* engine with a
-lexicographic objective: minimize button-press edges first, then simulation
-frames. The state representation includes all target player modes, gravity,
-quantized position/velocity, movement flags and activated-object state. Physics
-transitions are injected by an adapter rather than guessed inside the planner.
+`src/solver/RoutePlanner.hpp` provides a reusable bounded A* engine with a lexicographic objective: minimize button-press edges first, then simulation frames. The state representation includes all target player modes, gravity, quantized position/velocity, movement flags and activated-object state. Physics transitions are injected by an adapter rather than guessed inside the planner.
 
-This is an algorithm foundation, not yet connected to a Geometry Dash physics
-adapter or level scanner. Until those adapters exist and are validated, the
-runtime must not present its output as a playable solution.
+## Level scanner foundation
+
+`src/solver/LevelScanner.hpp` captures the current `PlayLayer::m_objects` array into value-only records. It deliberately retains raw object IDs instead of pretending that every trigger, portal, orb, pad or hazard has already been semantically decoded. Moving state is a conservative observation based on the object's last/current position and is not a prediction of future motion.
+
+This scanner is an initial runtime observation layer, not a complete Geometry Dash level parser or collision/physics model. The legacy bot currently consumes only the static single-spike subset (object ID 8).

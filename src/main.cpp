@@ -4,6 +4,7 @@
 #include <Geode/binding/GJBaseGameLayer.hpp>
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include "solver/LevelScanner.hpp"
 #include <vector>
 #include <algorithm>
 #include <cmath>
@@ -13,6 +14,7 @@ using namespace geode::prelude;
 namespace {
     PlayLayer* g_playLayer = nullptr;
     bool g_botEnabled = false;
+    olver::solver::LevelScanner g_levelScanner;
 
     void toggleTrajectoryVisibility() {
         auto mod = Mod::get();
@@ -27,7 +29,6 @@ namespace {
             return;
         }
         g_botEnabled = !g_botEnabled;
-        // Keep gameplay clean: status is written to the Geode log, not overlaid on the level.
         log::info("Auto-jump bot: {}", g_botEnabled ? "ON" : "OFF");
     }
 
@@ -48,13 +49,15 @@ namespace {
 
 /*
  * Recorded path + first functional bot milestone.
- * The bot is intentionally conservative and limited to standard cube play
- * over static spike objects (object ID 8). It is not a full-level AI.
+ * The live controller remains limited to standard Cube play over static
+ * single spikes. LevelScanner captures a broader object snapshot for future
+ * planner adapters; it does not yet classify or simulate every mechanic.
  */
 class $modify(TrajectoryTraceLayer, PlayLayer) {
     struct Fields {
         Ref<CCDrawNode> trace;
         std::vector<CCPoint> points;
+        olver::solver::LevelSnapshot levelSnapshot;
         int lastTriggeredSpike = -1;
         bool releaseJumpNextUpdate = false;
     };
@@ -71,6 +74,7 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
         this->addChild(node);
         m_fields->trace = node;
         m_fields->points.clear();
+        m_fields->levelSnapshot.objects.clear();
         m_fields->lastTriggeredSpike = -1;
         m_fields->releaseJumpNextUpdate = false;
         return true;
@@ -79,7 +83,6 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
     void update(float dt) {
         PlayLayer::update(dt);
 
-        // A simulated press is held for one game update, then released.
         if (m_fields->releaseJumpNextUpdate) {
             this->handleButton(false, 1, true);
             m_fields->releaseJumpNextUpdate = false;
@@ -94,9 +97,6 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
         const bool keepAfterDeath = Mod::get()->getSettingValue<bool>("show-route-after-death");
         const bool alive = player && !player->m_isDead;
 
-        // Record telemetry independently of visibility. Previously pressing '='
-        // after starting a level only began recording from that moment, and the
-        // death branch erased the overlay every frame.
         if (alive && player->getParent()) {
             auto world = player->getParent()->convertToWorldSpace(player->getPosition());
             auto local = this->convertToNodeSpace(world);
@@ -120,43 +120,39 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
         if (!alive || !g_botEnabled || g_playLayer != this || m_isPaused || !isSupportedCube(player)) return;
         if (!(player->m_isOnGround || player->m_touchingGround) || !m_objects) return;
 
-        // Only static standard spikes are handled in this first bot version.
-        // Object ID 8 is the standard single spike in Geometry Dash.
+        // Capture object geometry as values, avoiding retained GameObject pointers.
+        m_fields->levelSnapshot = g_levelScanner.capture(m_objects);
+
         auto playerRect = player->getObjectRect();
         const float playerRight = playerRect.origin.x + playerRect.size.width;
         const double speed = std::abs(player->getCurrentXVelocity());
         const float triggerDistance = std::clamp(static_cast<float>(speed * 0.30), 55.0f, 125.0f);
 
-        GameObject* nearestSpike = nullptr;
+        olver::solver::ScannedObject const* nearestSpike = nullptr;
         float nearestDistance = triggerDistance + 1.0f;
-        for (unsigned int i = 0; i < m_objects->count(); ++i) {
-            auto object = static_cast<GameObject*>(m_objects->objectAtIndex(i));
-            if (!object || object->m_isDisabled || object->m_objectID != 8) continue;
+        for (auto const& object : m_fields->levelSnapshot.objects) {
+            if (object.disabled || object.objectID != 8 || object.moving) continue;
 
-            // Skip moving spikes: their future position is not modelled yet.
-            auto last = object->getLastPosition();
-            auto now = object->getPosition();
-            if (ccpDistance(last, now) > 0.5f) continue;
-
-            auto rect = object->getObjectRect();
-            const float distance = rect.origin.x - playerRight;
+            const float distance = object.left - playerRight;
             if (distance >= 0.0f && distance < nearestDistance) {
                 nearestDistance = distance;
-                nearestSpike = object;
+                nearestSpike = &object;
             }
         }
 
-        if (nearestSpike && nearestSpike->m_uniqueID != m_fields->lastTriggeredSpike
+        if (nearestSpike && nearestSpike->uniqueID != m_fields->lastTriggeredSpike
             && nearestDistance <= triggerDistance) {
             this->handleButton(true, 1, true);
             m_fields->releaseJumpNextUpdate = true;
-            m_fields->lastTriggeredSpike = nearestSpike->m_uniqueID;
-            log::debug("Auto-jump triggered for spike {} at {:.1f} units", nearestSpike->m_uniqueID, nearestDistance);
+            m_fields->lastTriggeredSpike = nearestSpike->uniqueID;
+            log::debug("Auto-jump triggered for spike {} at {:.1f} units",
+                nearestSpike->uniqueID, nearestDistance);
         }
     }
 
     void resetLevel() {
         m_fields->points.clear();
+        m_fields->levelSnapshot.objects.clear();
         m_fields->lastTriggeredSpike = -1;
         m_fields->releaseJumpNextUpdate = false;
         if (auto node = m_fields->trace.data()) node->clear();
@@ -170,6 +166,7 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
         }
         if (auto node = m_fields->trace.data()) node->clear();
         m_fields->points.clear();
+        m_fields->levelSnapshot.objects.clear();
         if (g_playLayer == this) {
             g_playLayer = nullptr;
             g_botEnabled = false;
@@ -179,7 +176,6 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
 };
 
 $on_game(Loaded) {
-
     listenForKeybindSettingPresses(
         "trajectory-hotkey",
         [](Keybind const&, bool down, bool repeat, double) {
@@ -194,5 +190,5 @@ $on_game(Loaded) {
         }
     );
 
-    log::info("Olver loaded. Current runtime remains the legacy limited Cube auto-jump prototype; route planning is under development.");
+    log::info("Olver loaded. Runtime remains a limited Cube auto-jump prototype; route planning is under development.");
 }
