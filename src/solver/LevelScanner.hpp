@@ -33,7 +33,7 @@ struct LevelSnapshot {
 // classifier: triggers and portals retain their raw object IDs.
 class LevelScanner {
 public:
-    LevelSnapshot capture(CCArray* objects) const {
+    LevelSnapshot capture(cocos2d::CCArray* objects) const {
         LevelSnapshot snapshot;
         if (!objects) return snapshot;
 
