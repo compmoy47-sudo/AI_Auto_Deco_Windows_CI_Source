@@ -33,11 +33,17 @@ struct LevelSnapshot {
 // classifier: triggers and portals retain their raw object IDs.
 class LevelScanner {
 public:
-    LevelSnapshot capture(cocos2d::CCArray* objects) const {
-        LevelSnapshot snapshot;
-        if (!objects) return snapshot;
+    void captureInto(LevelSnapshot& snapshot, cocos2d::CCArray* objects) const {
+        // Reuse vector capacity across frames; the bot can scan the same level
+        // hundreds of times per second while searching.
+        snapshot.objects.clear();
+        snapshot.activeObjects = 0;
+        snapshot.movingObjects = 0;
+        if (!objects) return;
 
-        snapshot.objects.reserve(objects->count());
+        if (snapshot.objects.capacity() < objects->count()) {
+            snapshot.objects.reserve(objects->count());
+        }
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = static_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
@@ -66,6 +72,11 @@ public:
                 if (moving) ++snapshot.movingObjects;
             }
         }
+    }
+
+    LevelSnapshot capture(cocos2d::CCArray* objects) const {
+        LevelSnapshot snapshot;
+        captureInto(snapshot, objects);
         return snapshot;
     }
 };
