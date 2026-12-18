@@ -121,7 +121,7 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
         if (!(player->m_isOnGround || player->m_touchingGround) || !m_objects) return;
 
         // Capture object geometry as values, avoiding retained GameObject pointers.
-        m_fields->levelSnapshot = g_levelScanner.capture(m_objects);
+        g_levelScanner.captureInto(m_fields->levelSnapshot, m_objects);
 
         auto playerRect = player->getObjectRect();
         const float playerRight = playerRect.origin.x + playerRect.size.width;
