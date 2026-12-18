@@ -4,48 +4,31 @@
     "win": "2.2091"
   },
   "id": "gd.humantrajectorybot",
-  "name": "GD Human Trajectory Bot",
-  "version": "v0.3.1",
+  "name": "GD Bot",
+  "version": "v0.4.0",
   "developer": "compmoy47-sudo",
-  "description": "Experimental Geometry Dash helper with limited cube auto-jump and an always-recording cyan player-path overlay that can remain visible after death. Not a full-level solver.",
+  "description": "Frame-based Geometry Dash input macro recorder and playback bot.",
   "settings": {
-    "hide-instructions": {
-      "type": "bool",
-      "name": "Hide startup instructions",
-      "description": "Do not show the instruction popup when Geometry Dash starts.",
-      "default": false
-    },
-    "show-trajectory": {
-      "type": "bool",
-      "name": "Show trajectory",
-      "description": "Show/hide the cyan trace of the player's path already travelled. Recording runs continuously while a level is active; this is not a future prediction.",
-      "default": true
-    },
-    "show-trajectory-during-bot": {
-      "type": "bool",
-      "name": "Show trajectory during bot",
-      "description": "Reserved for future predictive route playback; not used by the current auto-jump MVP.",
-      "default": false
-    },
-    "show-route-after-death": {
-      "type": "bool",
-      "name": "Show route after death",
-      "description": "Keep the recorded cyan path visible after the player dies while path visibility is enabled.",
-      "default": true
-    },
-    "bot-hotkey": {
+    "record-hotkey": {
       "type": "keybind",
-      "name": "Toggle auto-jump bot",
-      "description": "Enable/disable the limited auto-jump bot (standard cube, normal gravity, static single spikes only).",
+      "name": "Arm recording / save macro",
+      "description": "Arm recording; restart the level to begin. Press again to save the recorded run.",
       "category": "gameplay",
-      "default": "OEMMinus"
+      "default": "F6"
     },
-    "trajectory-hotkey": {
+    "play-hotkey": {
       "type": "keybind",
-      "name": "Show/hide recorded path",
-      "description": "Show or hide the cyan trace of the player's path already travelled.",
+      "name": "Arm macro playback",
+      "description": "Load and arm the last saved macro. Restart the level to play it.",
       "category": "gameplay",
-      "default": "OEMPlus"
+      "default": "F7"
+    },
+    "stop-hotkey": {
+      "type": "keybind",
+      "name": "Stop bot",
+      "description": "Stop playback or cancel an armed action. While recording, use the record key to save.",
+      "category": "gameplay",
+      "default": "F8"
     }
   },
   "icon": "logo.png"
