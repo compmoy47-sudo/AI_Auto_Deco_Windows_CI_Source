@@ -4,27 +4,15 @@
     "win": "2.2091"
   },
   "id": "gd.humantrajectorybot",
-  "name": "GD Human Trajectory Bot",
-  "version": "v0.3.1",
+  "name": "Olver",
+  "version": "v0.4.0",
   "developer": "compmoy47-sudo",
-  "description": "Experimental Geometry Dash helper with limited cube auto-jump and an always-recording cyan player-path overlay that can remain visible after death. Not a full-level solver.",
+  "description": "Olver is an experimental Geometry Dash route-solver project. Current runtime is a limited Cube auto-jump prototype; full-level route planning is under development.",
   "settings": {
-    "hide-instructions": {
-      "type": "bool",
-      "name": "Hide startup instructions",
-      "description": "Do not show the instruction popup when Geometry Dash starts.",
-      "default": false
-    },
     "show-trajectory": {
       "type": "bool",
       "name": "Show trajectory",
-      "description": "Show/hide the cyan trace of the player's path already travelled. Hidden by default and always hidden while the bot is active.",
-      "default": false
-    },
-    "show-trajectory-during-bot": {
-      "type": "bool",
-      "name": "Show trajectory during bot",
-      "description": "Route overlays must remain hidden during automated playback. The current build records telemetry only and does not yet have a predictive route.",
+      "description": "Show/hide the historical trace of the player's already-travelled path. Hidden by default and always hidden while the bot is enabled.",
       "default": false
     },
     "show-route-after-death": {

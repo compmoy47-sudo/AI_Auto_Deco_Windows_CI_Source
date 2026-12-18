@@ -35,3 +35,16 @@ Each mode requires an independently calibrated movement model against the target
 ## Current implementation status
 
 This repository is still an early scaffold. The current bot logic only performs limited Cube auto-jumps over static single spikes. Full-level scanning, calibrated all-mode physics, minimum-press route search, speed control and route playback are not implemented. Do not claim a level is solved until those systems exist and are validated.
+
+
+## Planner engine added in v0.4.0
+
+`src/solver/RoutePlanner.hpp` now provides a reusable bounded A* engine with a
+lexicographic objective: minimize button-press edges first, then simulation
+frames. The state representation includes all target player modes, gravity,
+quantized position/velocity, movement flags and activated-object state. Physics
+transitions are injected by an adapter rather than guessed inside the planner.
+
+This is an algorithm foundation, not yet connected to a Geometry Dash physics
+adapter or level scanner. Until those adapters exist and are validated, the
+runtime must not present its output as a playable solution.

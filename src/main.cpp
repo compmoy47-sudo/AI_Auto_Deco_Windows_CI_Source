@@ -14,27 +14,6 @@ namespace {
     PlayLayer* g_playLayer = nullptr;
     bool g_botEnabled = false;
 
-    void showInstructions() {
-        if (Mod::get()->getSettingValue<bool>("hide-instructions")) return;
-
-        createQuickPopup(
-            "GD Human Trajectory Bot — Instructions",
-            "Experimental auto-jump bot (limited mode).\n\n"
-            "- : enable/disable the bot.\n"
-            "= : show/hide the recorded player path.\n\n"
-            "The bot currently supports only standard cube gameplay, normal gravity, "
-            "and static single spikes. It does not solve ship, wave, UFO, ball, robot, "
-            "spider, swing, platformer, moving-obstacle, or complex spike patterns.\n\n"
-            "The cyan line is the path already travelled, not a future prediction. "
-            "Use Practice Mode while testing; automated play may fail.",
-            "OK",
-            "Don't show again",
-            [](FLAlertLayer*, bool dontShowAgain) {
-                if (dontShowAgain) Mod::get()->setSettingValue<bool>("hide-instructions", true);
-            }
-        );
-    }
-
     void toggleTrajectoryVisibility() {
         auto mod = Mod::get();
         bool visible = !mod->getSettingValue<bool>("show-trajectory");
@@ -200,7 +179,6 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
 };
 
 $on_game(Loaded) {
-    showInstructions();
 
     listenForKeybindSettingPresses(
         "trajectory-hotkey",
@@ -216,5 +194,5 @@ $on_game(Loaded) {
         }
     );
 
-    log::info("GD Human Trajectory Bot loaded. Minus toggles limited cube auto-jump; equals toggles recorded path.");
+    log::info("Olver loaded. Current runtime remains the legacy limited Cube auto-jump prototype; route planning is under development.");
 }
