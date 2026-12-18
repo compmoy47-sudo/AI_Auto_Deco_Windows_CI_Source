@@ -52,7 +52,7 @@ namespace {
         for (int button = 1; button <= 3; ++button) {
             for (int player = 0; player < 2; ++player) {
                 if (!g_held[button - 1][player]) continue;
-                GJBaseGameLayer::handleButton(layer, false, button, player == 0);
+                layer->GJBaseGameLayer::handleButton(false, button, player == 0);
                 g_held[button - 1][player] = false;
             }
         }
@@ -211,7 +211,7 @@ class $modify(GDBotBaseLayer, GJBaseGameLayer) {
                 g_injecting = true;
                 while (g_nextInput < g_inputs.size() && g_inputs[g_nextInput].frame <= g_frame) {
                     auto const& event = g_inputs[g_nextInput++];
-                    GJBaseGameLayer::handleButton(this, event.down, event.button, event.player1);
+                    this->GJBaseGameLayer::handleButton(event.down, event.button, event.player1);
                     g_held[event.button - 1][event.player1 ? 0 : 1] = event.down;
                 }
                 g_injecting = false;
@@ -247,13 +247,12 @@ class $modify(GDBotPlayLayer, PlayLayer) {
     void resetLevel() {
         PlayLayer::resetLevel();
 
-        g_frame = 0;
-        g_nextInput = 0;
-        for (auto& button : g_held) for (bool& player : button) player = false;
-
         if (g_recordArmed) {
+            g_frame = 0;
+            g_nextInput = 0;
             g_inputs.clear();
             g_duration = 0;
+            for (auto& button : g_held) for (bool& player : button) player = false;
             g_mode = BotMode::Recording;
             g_recordArmed = false;
             log::info("GD Bot recording started");
@@ -262,9 +261,11 @@ class $modify(GDBotPlayLayer, PlayLayer) {
         }
 
         if (g_playbackArmed) {
+            g_frame = 0;
+            g_nextInput = 0;
+            for (auto& button : g_held) for (bool& player : button) player = false;
             g_mode = BotMode::Playback;
             g_playbackArmed = false;
-            g_nextInput = 0;
             log::info("GD Bot playback started: {} inputs", g_inputs.size());
             return;
         }
@@ -274,6 +275,10 @@ class $modify(GDBotPlayLayer, PlayLayer) {
         } else if (g_mode == BotMode::Playback) {
             stopPlayback(static_cast<GJBaseGameLayer*>(this));
         }
+
+        g_frame = 0;
+        g_nextInput = 0;
+        for (auto& button : g_held) for (bool& player : button) player = false;
     }
 
     void onQuit() {
