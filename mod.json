@@ -18,13 +18,13 @@
     "show-trajectory": {
       "type": "bool",
       "name": "Show trajectory",
-      "description": "Show/hide the cyan trace of the player's path already travelled. Recording runs continuously while a level is active; this is not a future prediction.",
-      "default": true
+      "description": "Show/hide the cyan trace of the player's path already travelled. Hidden by default and always hidden while the bot is active.",
+      "default": false
     },
     "show-trajectory-during-bot": {
       "type": "bool",
       "name": "Show trajectory during bot",
-      "description": "Reserved for future predictive route playback; not used by the current auto-jump MVP.",
+      "description": "Route overlays must remain hidden during automated playback. The current build records telemetry only and does not yet have a predictive route.",
       "default": false
     },
     "show-route-after-death": {

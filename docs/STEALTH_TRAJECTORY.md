@@ -1,27 +1,37 @@
-# GD Human Trajectory Bot
+# Olver — all-mode route solver architecture
 
-Experimental Geometry Dash bot focused on deterministic route planning and human-like input playback.
+Target: Windows x64, Geometry Dash 2.2091, Geode SDK 6.1.0.
 
-## Stealth trajectory behavior
+## Product behavior
 
-- The route is visible during planning and inspection by default.
-- `Show trajectory during bot` defaults to **false**.
-- When bot playback is active, the renderer must hide its overlay while keeping the route data available to the planner/controller.
-- After death, the route can be shown again for debugging.
+- Pre-level setup surface: search action, search-speed selector (default 3×), and optional information-panel visibility.
+- Search phase: run the planner at the selected search speed (default 3×).
+- Solved state: stop accelerated search and restore game speed to 1× before playback.
+- Playback phase: hide route visualization, status text, debug labels and other diagnostic overlays; retain only the game scene.
+- Failure/unsupported state: stop safely, restore 1× and explain that no validated route is available.
 
-## Development milestones
+## All-mode model boundary
 
-1. **Trajectory renderer + visibility policy** — draw the route in the play layer and hide only the visual overlay during bot playback.
-2. **Level scanner** — collect player mode, gravity, speed portals, triggers and collision geometry.
-3. **Physics calibration** — compare simulated player states against actual Geometry Dash frames.
-4. **Route planner** — search jump/hold/release sequences and reject routes that collide.
-5. **Input playback** — execute the selected sequence through normal game input, with fail-safe stop.
-6. **Validation** — test across cube, ship, ball, UFO, wave and other modes before claiming support.
+The planner is designed for all standard Geometry Dash modes: Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing. The level scanner must also represent normal/reversed gravity, speed portals, mode portals, pads, orbs, triggers, moving objects and transitions. These mechanics affect the state model and cannot be treated as decorative objects.
 
-## Important limitations
+## Planner design
 
-This branch is a development scaffold, not yet a playable bot. The settings define the intended stealth behavior; the route renderer, physics model and controller still need implementation and in-game validation. No route can be guaranteed safe until the simulator has been calibrated against the target Geometry Dash build.
+Use a hybrid state-space search. A state must include at least player position and velocity, gravity direction, mode, relevant movement flags, and the level's active trigger/portal state. Transitions represent valid input edges (press/release) and autonomous physics evolution. Optimize lexicographically: (1) minimize button presses; (2) among equal-press solutions, minimize elapsed time/risk using deterministic tie-breakers.
 
-## Build target
+A candidate route is not a solution until continuous collision checks and mode-specific constraints validate it. Search must be bounded and cancellable.
 
-Windows x64, Geometry Dash 2.2091, Geode SDK 6.1.0.
+## Physics calibration and support policy
+
+Each mode requires an independently calibrated movement model against the target Geometry Dash build. Support should be enabled per mechanic only after automated test cases compare simulated and observed player states. If a level contains an unmodelled mechanic, the planner must stop with an explicit unsupported-mechanic result rather than guessing.
+
+## Playback safety
+
+- Playback always runs at 1×.
+- Restore 1× on solution found, cancellation, death, reset, pause, quit, error and every early-return path.
+- Hide all route/debug/status overlays during playback.
+- Keep route data separate from route rendering.
+- Provide a hard stop that releases any held input.
+
+## Current implementation status
+
+This repository is still an early scaffold. The current bot logic only performs limited Cube auto-jumps over static single spikes. Full-level scanning, calibrated all-mode physics, minimum-press route search, speed control and route playback are not implemented. Do not claim a level is solved until those systems exist and are validated.

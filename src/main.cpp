@@ -48,13 +48,7 @@ namespace {
             return;
         }
         g_botEnabled = !g_botEnabled;
-        FLAlertLayer::create(
-            "GD Human Trajectory Bot",
-            g_botEnabled
-                ? "Auto-jump bot ENABLED. Limited support: standard cube + normal gravity + static single spikes."
-                : "Auto-jump bot DISABLED.",
-            "OK"
-        )->show();
+        // Keep gameplay clean: status is written to the Geode log, not overlaid on the level.
         log::info("Auto-jump bot: {}", g_botEnabled ? "ON" : "OFF");
     }
 
@@ -116,7 +110,8 @@ class $modify(TrajectoryTraceLayer, PlayLayer) {
         auto player = m_player1;
         if (!node) return;
 
-        const bool showPath = Mod::get()->getSettingValue<bool>("show-trajectory");
+        const bool showPath = Mod::get()->getSettingValue<bool>("show-trajectory")
+            && !g_botEnabled;
         const bool keepAfterDeath = Mod::get()->getSettingValue<bool>("show-route-after-death");
         const bool alive = player && !player->m_isDead;
 
